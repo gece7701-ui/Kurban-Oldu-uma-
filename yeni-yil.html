@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sedat & Göksu — 2027 ✨</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --surface: rgba(255, 248, 238, 0.07);
+      --surface-strong: rgba(255, 248, 238, 0.12);
+      --border: rgba(246, 211, 139, 0.25);
+      --gold: #f6d38b;
+      --white: #fffaf2;
+      --soft: #eadfd2;
+      --muted: #cbbba8;
+    }
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(145, 24, 42, 0.58) 0%, transparent 48%),
+        radial-gradient(circle at 82% 20%, rgba(18, 74, 54, 0.65) 0%, transparent 52%),
+        linear-gradient(165deg, #1b0a10 0%, #0d2119 48%, #07120e 100%);
+      color: var(--white);
+      overflow-x: hidden;
+    }
+    canvas#sky {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(96, 18, 30, 0.9), rgba(7, 19, 14, 0.96));
+      backdrop-filter: blur(14px);
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    .lock-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 390px;
+      background: rgba(255, 248, 238, 0.08);
+      border: 1px solid rgba(246, 211, 139, 0.35);
+      border-radius: 26px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.55);
+    }
+    .lock-icon {
+      font-size: 34px;
+      margin-bottom: 10px;
+    }
+    .lock-card h1 {
+      font-size: 24px;
+      margin-bottom: 8px;
+      color: var(--white);
+    }
+    .lock-card p {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--soft);
+      margin-bottom: 18px;
+    }
+    .pin-input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(246, 211, 139, 0.45);
+      background: rgba(8, 16, 12, 0.55);
+      color: var(--white);
+      font-size: 22px;
+      letter-spacing: 10px;
+      text-align: center;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .pin-input:focus {
+      border-color: var(--gold);
+    }
+    .pin-error {
+      min-height: 20px;
+      font-size: 13px;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #f8dca0, #e5b25d);
+      color: #1c1008;
+      font-weight: 700;
+      font-size: 14px;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      cursor: pointer;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+    .btn:hover { transform: scale(1.03); }
+    .btn:active { transform: scale(0.98); }
+    .btn-outline {
+      background: rgba(255, 248, 238, 0.05);
+      color: var(--white);
+      border: 1px solid rgba(246, 211, 139, 0.42);
+    }
+    .app {
+      position: relative;
+      z-index: 2;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 16px 76px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .app.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .topbar {
+      position: sticky;
+      top: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(14, 24, 19, 0.84);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px 12px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 20px;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      background: transparent;
+      color: var(--soft);
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, #f8dca0, #e5b25d);
+      color: #1c1008;
+    }
+    .music-btn {
+      background: rgba(255, 248, 238, 0.08);
+      color: var(--white);
+      border: 1px solid rgba(246, 211, 139, 0.35);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .music-btn.playing {
+      background: linear-gradient(135deg, #f8dca0, #e5b25d);
+      color: #1c1008;
+    }
+    .page {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+      animation: fadeSlide 0.45s ease;
+    }
+    .page.active {
+      display: flex;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 22px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+    }
+    .center { text-align: center; }
+    .pill {
+      display: inline-block;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      color: var(--gold);
+      background: rgba(246, 211, 139, 0.12);
+      border: 1px solid rgba(246, 211, 139, 0.32);
+      padding: 5px 13px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1.hero-title {
+      font-size: clamp(27px, 5vw, 40px);
+      line-height: 1.18;
+      margin-bottom: 10px;
+    }
+    h2 {
+      font-size: 20px;
+      margin-bottom: 12px;
+      color: var(--gold);
+    }
+    p.lead {
+      font-size: 15.5px;
+      line-height: 1.7;
+      color: var(--soft);
+    }
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .counter-box {
+      background: var(--surface-strong);
+      border: 1px solid rgba(246, 211, 139, 0.22);
+      border-radius: 16px;
+      padding: 14px 6px;
+    }
+    .counter-box strong {
+      display: block;
+      font-size: clamp(22px, 5vw, 31px);
+      font-weight: 800;
+      color: var(--white);
+    }
+    .counter-box span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .story-steps {
+      display: grid;
+      gap: 12px;
+    }
+    .step {
+      background: rgba(255, 248, 238, 0.05);
+      border-left: 3px solid var(--gold);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--soft);
+    }
+    .step strong {
+      display: block;
+      color: var(--white);
+      margin-bottom: 4px;
+      font-size: 15px;
+    }
+    .facts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .fact {
+      background: rgba(255, 248, 238, 0.05);
+      border: 1px solid rgba(246, 211, 139, 0.16);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--soft);
+    }
+    .fact b {
+      display: block;
+      color: var(--gold);
+      margin-bottom: 4px;
+      font-size: 13.5px;
+    }
+    .boxes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .gift-box {
+      background: rgba(145, 24, 42, 0.22);
+      border: 1px solid rgba(246, 211, 139, 0.34);
+      border-radius: 18px;
+      padding: 18px 15px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--white);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .gift-box:hover {
+      transform: translateY(-2px);
+      background: rgba(145, 24, 42, 0.34);
+    }
+    .gift-box .title {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--gold);
+    }
+    .gift-box .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .gift-box .content {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(246, 211, 139, 0.22);
+      font-size: 13.8px;
+      line-height: 1.65;
+      color: var(--soft);
+    }
+    .gift-box.open .content { display: block; }
+    .gift-box.open .hint { display: none; }
+    .letter-text {
+      font-size: 15.2px;
+      line-height: 1.85;
+      color: var(--white);
+      white-space: pre-line;
+    }
+    .sign {
+      margin-top: 18px;
+      text-align: right;
+      font-weight: 700;
+      color: var(--gold);
+      font-size: 15px;
+    }
+    .wish-box {
+      border: 1px solid rgba(246, 211, 139, 0.45);
+      background: linear-gradient(155deg, rgba(145, 24, 42, 0.36), rgba(18, 74, 54, 0.34));
+    }
+    .page-nav {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .quote {
+      font-style: italic;
+      color: var(--gold);
+      font-size: 14.5px;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky"></canvas>
+  <audio id="bgMusic" src="muzik.mp3" loop preload="none"></audio>
+
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-card">
+      <div class="lock-icon">🎄✨</div>
+      <h1>Hoş geldin yakışıklım</h1>
+      <p>Yeni yıla girerken bu küçük sayfa sadece ikimiz için. Kapıyı açmak için bizim günümüzü yaz:</p>
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" />
+      <div class="pin-error" id="pinError"></div>
+      <button class="btn" id="unlockBtn">Kilidi Aç</button>
+    </div>
+  </div>
+<body>
+  <canvas id="sky"></canvas>
+  <audio id="bgMusic" src="muzik.mp3" loop preload="none"></audio>
+
+  <div class="lock-screen" id="lockScreen">
+    <div class="lock-card">
+      <div class="pill">2027 Sürprizi</div>
+      <h1>Hoş geldin yakışıklım</h1>
+      <p>Bu yılbaşı sayfası sadece ikimiz için. Açmak için bizim günümüzü yaz:</p>
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
+      <div class="pin-error" id="pinError"></div>
+      <button class="btn" id="unlockBtn">Kilidi Aç</button>
+    </div>
+  </div>
+
+  <div class="app" id="app">
+    <div class="topbar">
+      <div class="tabs">
+        <button class="tab active" data-page="home">Biz</button>
+        <button class="tab" data-page="story">Hikâyemiz</button>
+        <button class="tab" data-page="gifts">3 Sürpriz</button>
+        <button class="tab" data-page="letter">Mektubum</button>
+      </div>
+      <button class="music-btn" id="musicBtn">Müzik: Kapalı</button>
+    </div>
+
+    <div class="page active" id="page-home">
+      <div class="card center">
+        <div class="pill">28 Ağustos 2026 • 22:00</div>
+        <h1>İyi ki varsın, Sedat</h1>
+        <p class="lead">Sen bana "Çiçeğim" dediğinde içimde beyaz laleler açıyor. Kalbimin en güzel yeri hep senin yanında, kurban olduğum.</p>
+        <div class="counter-grid">
+          <div class="counter-box"><strong id="cDays">0</strong><span>Gün</span></div>
+          <div class="counter-box"><strong id="cHours">00</strong><span>Saat</span></div>
+          <div class="counter-box"><strong id="cMinutes">00</strong><span>Dakika</span></div>
+          <div class="counter-box"><strong id="cSeconds">00</strong><span>Saniye</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Benim Gözümden Sedat</h2>
+        <div class="list">
+          <div class="item"><b>Doğum Günü ve Burç</b>2 Mayıs • Boğa Burcu</div>
+          <div class="item"><b>Renkler ve Takım</b>Siyah ve Beyaz • Beşiktaş</div>
+          <div class="item"><b>Sevdiği Yemekler</b>Lahmacun, çiğ köfte, et dürüm, pide, burger, patates</div>
+          <div class="item"><b>İçecek ve Tatlılar</b>Su • Soğuk baklava, kaşık tatlısı Milka, Dubai çikolatası, beyaz çikolata</div>
+          <div class="item"><b>Çiçek ve Mevsim</b>Beyaz lale (ve ben) • Sonbahar</div>
+          <div class="item"><b>Gitmek İstediği Yerler</b>İsviçre Alp Dağları, Maldivler, Avustralya</div>
+        </div>
+      </div>
+
+      <div class="nav-row">
+        <span></span>
+        <button class="btn" data-go="story">Hikâyemize Geç</button>
+      </div>
+    </div>
+
+    <div class="page" id="page-story">
+      <div class="card">
+        <div class="pill">TikTok Yorumlarından Kalbime</div>
+        <h2>Nasıl "Biz" Olduk?</h2>
+        <div class="list">
+          <div class="item"><b>1. İlk yorum</b>TikTok'ta abilerle ilgili videonun altına "tahmin edin ne eksik" yazmıştın, ben de "abi" yazdım. Sonra arkadaş olduk.</div>
+          <div class="item"><b>2. Selammsss, nabersss ve DC oyunu</b>DC oynarken hoşlandığın biri var mı diye sordum, "vardır belki" dedin. Sıra bana gelince once çekindim ama sonunda "sensss" dedim.</div>
+          <div class="item"><b>3. Akşam 22:00 sözü</b>Şaşırıp bir şey diyemeden antrenmana gittin ama saat 22:00'de yazacağını söyledin. Döndüğünde konuştuk ve sevgili olduk.</div>
+          <div class="item"><b>4. Trip notu</b>Trip attığında konuşmak istemeyip kısa yazsan da, "dışarı çıkacam" desen de seni her halinle çok seviyorum yakışıklım.</div>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="btn btn-outline" data-go="home">Biz</button>
+        <button class="btn" data-go="gifts">3 Sürpriz</button>
+      </div>
+    </div>
+
+    <div class="page" id="page-gifts">
+      <div class="card">
+        <div class="pill">Tek tek dokun</div>
+        <h2>Sana 3 Sürpriz Kutusu</h2>
+        <div class="list">
+          <button class="gift-box" type="button">
+            <div class="gift-title"><span>Sana bir sır</span><span>+</span></div>
+            <div class="gift-content">DC'de "sensss" yazmadan hemen önce kalbim yerinden çıkacak gibiydi. İyi ki cesaret edip yazmışım; hayatımda verdiğim en doğru karardı.</div>
+          </button>
+          <button class="gift-box" type="button">
+            <div class="gift-title"><span>Bir dileğim var</span><span>+</span></div>
+            <div class="gift-content">Bir sonbahar günü ekranların arkasından değil, elini gerçekten tutarak yürümek; sonra birlikte lahmacun ve soğuk baklava yemek.</div>
+          </button>
+          <button class="gift-box" type="button">
+            <div class="gift-title"><span>Geleceğimiz</span><span>+</span></div>
+            <div class="gift-content">Bir gün İsviçre Alp Dağları'na, Maldivler'e ve Avustralya'ya birlikte gideceğiz. Elinde beyaz laleler, yanımda yine sen.</div>
+          </button>
+        </div>
+      </div>
+      <div class="nav-row">
+        <button class="btn btn-outline" data-go="story">Hikâyemiz</button>
+        <button class="btn" data-go="letter">Mektubumu Oku</button>
+      </div>
+    </div>
+
+    <div class="page" id="page-letter">
+      <div class="card">
+        <div class="pill">Göksu'dan Sedat'a</div>
+        <h2>Sana Özel Mektup</h2>
+        <div class="letter">Kurban olduğum, nefesim, aşkım, birtanem, her şeyim... Seninle tanışalı 4 ay oldu ve iyi ki diyorum... İyi ki tanışmışım seninle. Ben sende huzuru buldum, mutluluğu buldum. Şimdi bir yılı geride bırakacağız ama ben seninle bırakmak istiyorum.
+
+Yeni bir yıla seninle girmek, yeni anılar biriktirmek, birlikte gülmek ve daha nice güzel günler yaşamak istiyorum. Belki henüz çok uzun zamandır birlikte değiliz ama sen benim için çoktan kocaman bir yer edindin. Hayatıma kattığın güzellikler için, beni mutlu ettiğin her an için teşekkür ederim.
+
+Umarım bu yıl bizim yılımız olur. Birbirimizi hiç bırakmadığımız, her şeye rağmen yan yana olduğumuz, bol bol güldüğümüz nice yıllarımız olur. Ben gelecek yılları da seninle karşılamak istiyorum. İyi ki varsın, iyi ki benimlesin. Seni çok seviyorum aşkım. Yeni yılımız kutlu olsun, nice senelere birlikte... ❤️</div>
+        <div class="sign">Senin Çiçeğin, Göksu</div>
+      </div>
+
+      <div class="card center wish">
+        <div class="pill">2027 Dileğim</div>
+        <h2>2027 Bize Ne Getirsin?</h2>
+        <p class="lead">2027'de aramızdaki mesafelerin küçüldüğü, trip atsan bile sonunda bana gülümseyerek döndüğün ve her anında "iyi ki sensss" dediğimiz bir yıl olsun. Yeni yılımız kutlu olsun yakışıklım.</p>
+      </div>
+
+      <div class="nav-row">
+        <button class="btn btn-outline" data-go="gifts">3 Sürpriz</button>
+        <button class="btn" data-go="home">Başa Dön</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const lockScreen = document.getElementById("lockScreen");
+    const app = document.getElementById("app");
+    const pinInput = document.getElementById("pinInput");
+    const pinError = document.getElementById("pinError");
+
+    function tryUnlock() {
+      if (pinInput.value.trim() === "2808") {
+        lockScreen.classList.add("hidden");
+        app.classList.add("visible");
+        pinError.textContent = "";
+      } else {
+        pinError.textContent = "İpucu: Bizim gün ve ayımız (4 rakam)";
+        pinInput.value = "";
+      }
+    }
+    document.getElementById("unlockBtn").addEventListener("click", tryUnlock);
+    pinInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") tryUnlock();
+    });
+
+    const tabs = document.querySelectorAll(".tab");
+    const pages = document.querySelectorAll(".page");
+    function showPage(name) {
+      tabs.forEach(function (t) { t.classList.toggle("active", t.dataset.page === name); });
+      pages.forEach(function (p) { p.classList.toggle("active", p.id === "page-" + name); });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    tabs.forEach(function (t) {
+      t.addEventListener("click", function () { showPage(t.dataset.page); });
+    });
+    document.querySelectorAll("[data-go]").forEach(function (b) {
+      b.addEventListener("click", function () { showPage(b.dataset.go); });
+    });
+
+    const startMs = new Date("2026-08-28T22:00:00+03:00").getTime();
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function updateCounter() {
+      const diff = Math.max(0, Date.now() - startMs);
+      document.getElementById("cDays").textContent = Math.floor(diff / 86400000);
+      document.getElementById("cHours").textContent = pad(Math.floor((diff / 3600000) % 24));
+      document.getElementById("cMinutes").textContent = pad(Math.floor((diff / 60000) % 60));
+      document.getElementById("cSeconds").textContent = pad(Math.floor((diff / 1000) % 60));
+    }
+    updateCounter();
+    setInterval(updateCounter, 1000);
+
+    document.querySelectorAll(".gift-box").forEach(function (box) {
+      box.addEventListener("click", function () {
+        const isOpen = box.classList.toggle("open");
+        box.querySelector(".gift-title span:last-child").textContent = isOpen ? "−" : "+";
+      });
+    });
+
+    const musicBtn = document.getElementById("musicBtn");
+    const bgMusic = document.getElementById("bgMusic");
+    let playing = false;
+    let timer = null;
+    let ctxAudio = null;
+
+    function startMelody() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctxAudio = ctxAudio || new AC();
+      const notes = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 392.0];
+      let i = 0;
+      timer = setInterval(function () {
+        if (!playing) return;
+        const osc = ctxAudio.createOscillator();
+        const gain = ctxAudio.createGain();
+        osc.type = "sine";
+        osc.frequency.value = notes[i % notes.length];
+        gain.gain.setValueAtTime(0.0001, ctxAudio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.035, ctxAudio.currentTime + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctxAudio.currentTime + 1.2);
+        osc.connect(gain);
+        gain.connect(ctxAudio.destination);
+        osc.start();
+        osc.stop(ctxAudio.currentTime + 1.25);
+        i++;
+      }, 1100);
+    }
+
+    musicBtn.addEventListener("click", async function () {
+      if (!playing) {
+        playing = true;
+        musicBtn.classList.add("playing");
+        musicBtn.textContent = "Müzik: Açık";
+        try { await bgMusic.play(); } catch (e) { startMelody(); }
+      } else {
+        playing = false;
+        musicBtn.classList.remove("playing");
+        musicBtn.textContent = "Müzik: Kapalı";
+        bgMusic.pause();
+        if (timer) { clearInterval(timer); timer = null; }
+      }
+    });
+
+    const canvas = document.getElementById("sky");
+    const ctx = canvas.getContext("2d");
+    let w = 0, h = 0, stars = [], snow = [];
+    function initSky() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      stars = Array.from({ length: 70 }, function () {
+        return { x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.6 + 0.5, p: Math.random() * 6 };
+      });
+      snow = Array.from({ length: 65 }, function () {
+        return { x: Math.random() * w, y: Math.random() * h, r: Math.random() * 2.3 + 0.7, s: Math.random() * 0.8 + 0.3, d: Math.random() * 0.5 - 0.25 };
+      });
+    }
+    function drawSky() {
+      ctx.clearRect(0, 0, w, h);
+      stars.forEach(function (st) {
+        st.p += 0.02;
+        ctx.fillStyle = "rgba(246, 211, 139, " + (0.25 + 0.75 * Math.abs(Math.sin(st.p))).toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = "rgba(255, 250, 242, 0.84)";
+      ctx.beginPath();
+      snow.forEach(function (f) {
+        ctx.moveTo(f.x, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        f.y += f.s;
+        f.x += f.d;
+        if (f.y > h) { f.y = -4; f.x = Math.random() * w; }
+        if (f.x > w) f.x = 0;
+        if (f.x < 0) f.x = w;
+      });
+      ctx.fill();
+      requestAnimationFrame(drawSky);
+    }
+    initSky();
+    drawSky();
+    window.addEventListener("resize", initSky);
+  </script>
+</body>
+</html>
+
